@@ -104,6 +104,11 @@ admin.initializeApp({
   // reasoning that kept the ORYZA9GT_ gene-tree ids.
   //
   // alt_id remains the real field; this is a read-time alias only, so nothing writes MSU_id back.
+  //
+  // A stored MSU_id wins. search/msu6_id_patch.js (gramene-mongodb 58ec7d4) stores each rice
+  // gene's MSU6 locus there, which is the name BAR's rice eFP is keyed by; alt_id holds RAP-DB's
+  // MSU7 loci, and the two differ for 203 genes. So the alias only fills in where the doc has
+  // no MSU_id of its own.
   var MSU_RE = /^LOC_Os/;
   toExport['genes'] = getFactory(mongoCollections.genes.mongoCollection(), {
     // a caller asking only for MSU_id still needs alt_id fetched to derive it
@@ -122,7 +127,7 @@ admin.initializeApp({
           // loci to more than one MSU gene -- which v9's scalar hand-made table could not
           // express at all -- so emit the first and leave the complete list in alt_id rather
           // than changing this field's type under existing callers.
-          if (msu.length) { doc.MSU_id = msu[0]; }
+          if (msu.length && doc.MSU_id === undefined) { doc.MSU_id = msu[0]; }
         }
         if (doc && !wantAlt) { delete doc.alt_id; }
         this.push(doc);
